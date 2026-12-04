@@ -37,6 +37,19 @@ public class DeliveryController {
         return deliveryService.getById(id);
     }
 
+    @PutMapping("/deliveries/{id}")
+    public DeliveryResponse updateDelivery(
+            @PathVariable Long id,
+            @Valid @RequestBody DeliveryRequest request) {
+        return deliveryService.update(id, request);
+    }
+
+    @DeleteMapping("/deliveries/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteDelivery(@PathVariable Long id) {
+        deliveryService.delete(id);
+    }
+
     @PutMapping("/deliveries/{id}/status")
     public DeliveryResponse updateDeliveryStatus(
             @PathVariable Long id,
@@ -53,5 +66,18 @@ public class DeliveryController {
     public ResponseEntity<ServiceTypeResponse> createServiceType(
             @Valid @RequestBody ServiceTypeRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(deliveryService.createServiceType(request));
+    }
+
+    @PutMapping("/service-types/{id}")
+    public ServiceTypeResponse updateServiceType(
+            @PathVariable Long id,
+            @Valid @RequestBody ServiceTypeRequest request) {
+        return deliveryService.updateServiceType(id, request);
+    }
+
+    @DeleteMapping("/service-types/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteServiceType(@PathVariable Long id) {
+        deliveryService.deleteServiceType(id);
     }
 }

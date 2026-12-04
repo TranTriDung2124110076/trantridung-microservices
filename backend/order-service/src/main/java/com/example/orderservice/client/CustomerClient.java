@@ -8,7 +8,9 @@ import com.example.orderservice.exception.ServiceUnavailableException;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestClient;
 
 import java.util.List;
@@ -46,8 +48,10 @@ public class CustomerClient {
             throw new ResourceNotFoundException("Không tìm thấy khách hàng");
         } catch (HttpClientErrorException ex) {
             throw new BusinessException("Dữ liệu khách hàng không hợp lệ");
-        } catch (ResourceAccessException ex) {
-            throw new ServiceUnavailableException("Không kết nối được Customer Service");
+        } catch (HttpServerErrorException | ResourceAccessException ex) {
+            throw new ServiceUnavailableException("Customer Service hiện không khả dụng");
+        } catch (RestClientResponseException ex) {
+            throw new BusinessException("Customer Service từ chối yêu cầu");
         }
     }
 }

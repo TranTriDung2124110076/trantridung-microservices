@@ -51,25 +51,22 @@ public class DeliveryService {
 
     @Transactional
     public DeliveryResponse create(DeliveryRequest request) {
-        customerClient.getCustomer(request.customerId());
-
-        ServiceType serviceType = serviceTypeRepository.findById(request.serviceTypeId())
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy loại dịch vụ"));
-        if (!"ACTIVE".equalsIgnoreCase(serviceType.getStatus())) {
-            throw new BusinessException("Loại dịch vụ không hoạt động");
-        }
-
         Delivery delivery = new Delivery();
-        delivery.setCustomerId(request.customerId());
-        delivery.setServiceType(serviceType);
-        delivery.setReceiverName(request.receiverName().trim());
-        delivery.setReceiverPhone(request.receiverPhone().trim());
-        delivery.setDeliveryAddress(request.deliveryAddress().trim());
-        delivery.setPackageDescription(request.packageDescription());
-        delivery.setWeight(request.weight());
-        delivery.setShippingFee(serviceType.getBasePrice().add(request.weight().multiply(WEIGHT_FEE)));
-        delivery.setStatus("PENDING");
+        applyRequest(delivery, request);
         return DeliveryResponse.fromEntity(deliveryRepository.save(delivery));
+    }
+
+    @Transactional
+    public DeliveryResponse update(Long id, DeliveryRequest request) {
+        Delivery delivery = findDelivery(id);
+        applyRequest(delivery, request);
+        delivery.setUpdatedAt(LocalDateTime.now());
+        return DeliveryResponse.fromEntity(deliveryRepository.save(delivery));
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        deliveryRepository.delete(findDelivery(id));
     }
 
     @Transactional
@@ -86,16 +83,52 @@ public class DeliveryService {
 
     @Transactional
     public ServiceTypeResponse createServiceType(ServiceTypeRequest request) {
-        String status = request.status() == null ? "ACTIVE" : request.status().toUpperCase();
-        if (!"ACTIVE".equals(status) && !"INACTIVE".equals(status)) {
-            throw new BusinessException("Trạng thái loại dịch vụ không hợp lệ");
-        }
         ServiceType serviceType = new ServiceType();
+        applyServiceTypeRequest(serviceType, request);
+        return ServiceTypeResponse.fromEntity(serviceTypeRepository.save(serviceType));
+    }
+
+    @Transactional
+    public ServiceTypeResponse updateServiceType(Long id, ServiceTypeRequest request) {
+        ServiceType serviceType = serviceTypeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy loại dịch vụ"));
+        applyServiceTypeRequest(serviceType, request);
+        return ServiceTypeResponse.fromEntity(serviceTypeRepository.save(serviceType));
+    }
+
+    @Transactional
+    public void deleteServiceType(Long id) {
+        ServiceType serviceType = serviceTypeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy loại dịch vụ"));
+        if (deliveryRepository.existsByServiceType_Id(id)) {
+            throw new BusinessException("Không thể xóa loại dịch vụ đang được sử dụng");
+        }
+        serviceTypeRepository.delete(serviceType);
+    }
+
+    private void applyRequest(Delivery delivery, DeliveryRequest request) {
+        customerClient.getCustomer(request.customerId());
+        ServiceType serviceType = serviceTypeRepository.findById(request.serviceTypeId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy loại dịch vụ"));
+        if (!"ACTIVE".equalsIgnoreCase(serviceType.getStatus())) {
+            throw new BusinessException("Loại dịch vụ không hoạt động");
+        }
+
+        delivery.setCustomerId(request.customerId());
+        delivery.setServiceType(serviceType);
+        delivery.setReceiverName(request.receiverName().trim());
+        delivery.setReceiverPhone(request.receiverPhone().trim());
+        delivery.setDeliveryAddress(request.deliveryAddress().trim());
+        delivery.setPackageDescription(request.packageDescription());
+        delivery.setWeight(request.weight());
+        delivery.setShippingFee(serviceType.getBasePrice().add(request.weight().multiply(WEIGHT_FEE)));
+    }
+
+    private void applyServiceTypeRequest(ServiceType serviceType, ServiceTypeRequest request) {
         serviceType.setServiceName(request.serviceName().trim());
         serviceType.setDescription(request.description());
         serviceType.setBasePrice(request.basePrice());
-        serviceType.setStatus(status);
-        return ServiceTypeResponse.fromEntity(serviceTypeRepository.save(serviceType));
+        serviceType.setStatus(request.status().toUpperCase());
     }
 
     private Delivery findDelivery(Long id) {

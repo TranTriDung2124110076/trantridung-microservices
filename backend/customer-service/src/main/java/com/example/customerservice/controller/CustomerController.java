@@ -41,6 +41,12 @@ public class CustomerController {
         return customerService.update(id, request);
     }
 
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
+        customerService.delete(id);
+    }
+
     @GetMapping("/{id}/addresses")
     public List<CustomerAddressResponse> getAddresses(@PathVariable Long id) {
         return customerService.getAddresses(id);
@@ -51,5 +57,19 @@ public class CustomerController {
             @PathVariable Long id,
             @Valid @RequestBody CustomerAddressRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(customerService.createAddress(id, request));
+    }
+
+    @PutMapping("/{customerId}/addresses/{addressId}")
+    public CustomerAddressResponse updateAddress(
+            @PathVariable Long customerId,
+            @PathVariable Long addressId,
+            @Valid @RequestBody CustomerAddressRequest request) {
+        return customerService.updateAddress(customerId, addressId, request);
+    }
+
+    @DeleteMapping("/{customerId}/addresses/{addressId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteAddress(@PathVariable Long customerId, @PathVariable Long addressId) {
+        customerService.deleteAddress(customerId, addressId);
     }
 }

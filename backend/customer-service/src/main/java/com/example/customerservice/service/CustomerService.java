@@ -61,6 +61,11 @@ public class CustomerService {
         return CustomerResponse.fromEntity(customerRepository.save(customer));
     }
 
+    @Transactional
+    public void delete(Long id) {
+        customerRepository.delete(findCustomer(id));
+    }
+
     public List<CustomerAddressResponse> getAddresses(Long customerId) {
         findCustomer(customerId);
         return addressRepository.findByCustomerId(customerId).stream()
@@ -76,12 +81,43 @@ public class CustomerService {
         }
         CustomerAddress address = new CustomerAddress();
         address.setCustomer(customer);
-        address.setAddress(request.address());
-        address.setWard(request.ward());
-        address.setDistrict(request.district());
-        address.setCity(request.city());
-        address.setIsDefault(request.isDefault() != null && request.isDefault());
+        applyAddress(address, request);
         return CustomerAddressResponse.fromEntity(addressRepository.save(address));
+    }
+
+    @Transactional
+    public CustomerAddressResponse updateAddress(
+            Long customerId,
+            Long addressId,
+            CustomerAddressRequest request) {
+        findCustomer(customerId);
+        CustomerAddress address = findAddress(addressId, customerId);
+        applyAddress(address, request);
+        return CustomerAddressResponse.fromEntity(addressRepository.save(address));
+    }
+
+    @Transactional
+    public void deleteAddress(Long customerId, Long addressId) {
+        findCustomer(customerId);
+        addressRepository.delete(findAddress(addressId, customerId));
+    }
+
+    private CustomerAddress findAddress(Long addressId, Long customerId) {
+        CustomerAddress address = addressRepository.findById(addressId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Không tìm thấy địa chỉ với ID: " + addressId));
+        if (!address.getCustomer().getId().equals(customerId)) {
+            throw new ResourceNotFoundException("Không tìm thấy địa chỉ với ID: " + addressId);
+        }
+        return address;
+    }
+
+    private void applyAddress(CustomerAddress address, CustomerAddressRequest request) {
+        address.setAddress(request.address().trim());
+        address.setWard(request.ward().trim());
+        address.setDistrict(request.district().trim());
+        address.setCity(request.city().trim());
+        address.setIsDefault(request.isDefault() != null && request.isDefault());
     }
 
     private Customer findCustomer(Long id) {

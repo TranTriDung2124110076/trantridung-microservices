@@ -1,3 +1,4 @@
+com\example\productservice\CorsConfig.class
 com\example\productservice\dto\ProductRequest.class
 com\example\productservice\exception\ResourceNotFoundException.class
 com\example\productservice\ProductServiceApplication.class

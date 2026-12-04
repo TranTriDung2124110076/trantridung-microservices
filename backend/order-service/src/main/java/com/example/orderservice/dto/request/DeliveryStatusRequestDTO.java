@@ -5,7 +5,7 @@ import jakarta.validation.constraints.Pattern;
 
 public class DeliveryStatusRequestDTO {
     @NotBlank(message = "Trạng thái không được để trống")
-    @Pattern(regexp = "PENDING|DELIVERING|COMPLETED|CANCELLED",
+    @Pattern(regexp = "PENDING|CONFIRMED|PICKING_UP|IN_TRANSIT|DELIVERED|CANCELLED",
             message = "Trạng thái không hợp lệ")
     private String status;
 
