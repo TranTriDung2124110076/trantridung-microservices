@@ -10,6 +10,7 @@ import com.example.orderservice.entity.ServiceType;
 import com.example.orderservice.exception.BusinessException;
 import com.example.orderservice.exception.ResourceNotFoundException;
 import com.example.orderservice.repository.DeliveryRepository;
+import com.example.orderservice.messaging.DeliveryAssignmentProducer;
 import com.example.orderservice.repository.ServiceTypeRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,13 +26,16 @@ public class DeliveryService {
     private final DeliveryRepository deliveryRepository;
     private final ServiceTypeRepository serviceTypeRepository;
     private final CustomerClient customerClient;
+    private final DeliveryAssignmentProducer assignmentProducer;
 
     public DeliveryService(DeliveryRepository deliveryRepository,
                            ServiceTypeRepository serviceTypeRepository,
-                           CustomerClient customerClient) {
+                           CustomerClient customerClient,
+                           DeliveryAssignmentProducer assignmentProducer) {
         this.deliveryRepository = deliveryRepository;
         this.serviceTypeRepository = serviceTypeRepository;
         this.customerClient = customerClient;
+        this.assignmentProducer = assignmentProducer;
     }
 
     public List<DeliveryResponse> getAll() {
@@ -53,7 +57,10 @@ public class DeliveryService {
     public DeliveryResponse create(DeliveryRequest request) {
         Delivery delivery = new Delivery();
         applyRequest(delivery, request);
-        return DeliveryResponse.fromEntity(deliveryRepository.save(delivery));
+        Delivery saved = deliveryRepository.save(delivery);
+        // Lab 04: gửi yêu cầu phân công giao hàng qua RabbitMQ (sau khi commit)
+        assignmentProducer.sendAssignmentRequest(saved);
+        return DeliveryResponse.fromEntity(saved);
     }
 
     @Transactional
